@@ -383,8 +383,12 @@ xattr -dr com.apple.quarantine ~/Mandarin-DAC-Bridge   # downloaded by a browser
         <li><b>To update</b>, run the same command again. The settings volume is kept.</li>
       </ol>
       <p style="font-size:12.5px;color:var(--muted);margin-top:12px">If Docker isn't installed:
-        <code>dietpi-software install 162</code> (Docker) and <code>134</code> (Docker Compose) on DietPi, or
-        <code>curl -fsSL https://get.docker.com | sh</code> on Debian, Ubuntu and Raspberry Pi OS. Building from the
+        <code>dietpi-software install 162</code> (Docker) on DietPi, or
+        <code>curl -fsSL https://get.docker.com | sh</code> on Debian, Ubuntu and Raspberry Pi OS (that brings Compose too).
+        <b>docker compose</b> also needs the Compose plugin, which Docker alone may not have: if
+        <code>docker compose version</code> says <i>unknown command</i>, install it with
+        <code>dietpi-software install 134</code> on DietPi, or <code>sudo apt install docker-compose-plugin</code>
+        where Docker came from Docker's own packages. <b>docker run</b> needs only Docker. Building from the
         repository needs <code>git</code> (<code>apt install git</code>).</p>
     </div>
   </div>
@@ -734,7 +738,7 @@ docker compose down --rmi local --volumes</pre>
         (ip ? "  " + K("-e") + " BRIDGE_IP=" + esc(ip) + " \\\n" : "") +
         "  " + K("-v") + " dac-bridge-data:/data \\\n" +
         "  mandarin-dac-bridge";
-      note = "Paste it all into the server's terminal. The first build takes a few minutes.";
+      note = "Paste it all into the server's terminal. It needs only Docker, not Compose. The first build takes a few minutes.";
     } else {
       out = C("# Save as docker-compose.yml in a new folder, e.g. ~/mandarin-dac-bridge,") + "\n" +
         C("# then in that folder: docker compose up -d --build") + "\n" +
@@ -753,9 +757,12 @@ docker compose down --rmi local --volumes</pre>
         (port !== "55500" ? '      PORT: "' + port + '"\n' : "") +
         (ip ? '      BRIDGE_IP: "' + esc(ip) + '"\n' : "") + "\n" +
         "volumes:\n  dac-bridge-data:\n    name: dac-bridge-data";
-      note = "To update later, in the same folder: docker compose up -d --build, or Update in Dockge or Portainer: " +
+      note = "Needs the Compose plugin: docker compose version must print a version (below, if it doesn't). " +
+        "To update later, in the same folder: docker compose up -d --build, or Update in Dockge or Portainer: " +
         "it builds the latest code from GitHub (pull_policy: build; there is no image to pull). " +
-        "(A clone of the repository works too: git clone, then docker compose up -d --build in it.)";
+        "(A clone of the repository works too: git clone, then docker compose up -d --build in it. Its " +
+        "Compose file keeps the settings in a volume named after the folder, mandarin-dac-bridge_dac-bridge-data, " +
+        "not dac-bridge-data: switching between the two starts with empty settings.)";
     }
     $("cmd").innerHTML = out;
     $("cmd-note").textContent = note;

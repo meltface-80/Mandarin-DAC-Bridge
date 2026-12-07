@@ -115,8 +115,15 @@ checksums the installers check each build against. The installers always fetch t
 
 ## Install with Docker (DietPi, Intel i5, any Linux)
 
-If Docker isn't installed: `dietpi-software install 162` (Docker) and `134` (Docker Compose) on
-DietPi.
+Docker and its Compose plugin are both needed. `docker compose version` prints a version when
+Compose is there; *unknown command: docker compose* (or *unknown shorthand flag: 'd' in -d*) means
+it isn't, even if Docker is. To install what's missing:
+
+* **DietPi:** `dietpi-software install 162` (Docker) and `dietpi-software install 134` (Docker
+  Compose). Docker alone doesn't bring Compose.
+* **Debian, Ubuntu, Raspberry Pi OS:** `curl -fsSL https://get.docker.com | sh` installs Docker
+  with Compose. Docker already installed from Docker's own packages: `sudo apt install
+  docker-compose-plugin`.
 
 ```bash
 git clone https://github.com/meltface-80/Mandarin-DAC-Bridge.git
@@ -134,8 +141,8 @@ what the optional connections need: PulseAudio (Spotify Soloist), Python (QobuzP
 (Roon Bridge). Soloist, QobuzProxy, Caldera and Roon Bridge themselves are not in it: the page
 downloads them from their publishers into the settings volume when you ask.
 
-You can use `docker run` instead of Compose. This builds straight from GitHub, so no clone is
-needed (it needs `git` on the host):
+You can use `docker run` instead of Compose: it needs only Docker, not the Compose plugin. This
+builds straight from GitHub, so no clone is needed (it needs `git` on the host):
 
 ```bash
 # Build the bridge from GitHub (first time, and to update)
@@ -391,7 +398,7 @@ never touches that path.
   ahead for gapless play, the log does, and playback stops after the track before it). Each
   release carries the bridge's own ffmpeg with SoX beside it (`ffmpeg/`, built by
   `tools/ffmpeg/build.sh` from ffmpeg's and libsoxr's pinned source, LGPL, with only what the bridge
-  uses; `ffmpeg/NOTICE.md` says what is in it), and the Docker image has Debian's, which has SoX.
+  uses; `ffmpeg/NOTICE.md` says what is in it), and the Docker image has Ubuntu's (24.04), which has SoX.
   Homebrew's plain `ffmpeg` and Chocolatey's `ffmpeg` have none (Homebrew's `ffmpeg-full`,
   Chocolatey's `ffmpeg-full` and winget's `Gyan.FFmpeg` have it). The bridge uses its own first,
   else one with SoX, and its log says which at start.
