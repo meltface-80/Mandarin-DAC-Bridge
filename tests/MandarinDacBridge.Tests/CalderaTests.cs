@@ -96,7 +96,7 @@ public sealed partial class EndToEndTests
         {
             var text = await res.Content.ReadAsStringAsync();
             Assert.DoesNotContain("plex-token-1", text);
-            var sv = JsonDocument.Parse(text).RootElement;
+            var sv = JsonElement.Parse(text);
             Assert.True(sv.GetProperty("plexSignedIn").GetBoolean());
             Assert.Equal("1.1.0", sv.GetProperty("calderaVersion").GetString());
         }
@@ -184,7 +184,7 @@ public sealed partial class EndToEndTests
         stranger.Stop();
 
         // Signed out: the token is forgotten, here and in Caldera's settings; the player waits for a new sign-in.
-        var so = JsonDocument.Parse(await (await Http.PostAsync($"http://127.0.0.1:{port}/api/services/plex/signout", null)).Content.ReadAsStringAsync()).RootElement;
+        var so = JsonElement.Parse(await (await Http.PostAsync($"http://127.0.0.1:{port}/api/services/plex/signout", null)).Content.ReadAsStringAsync());
         Assert.False(so.GetProperty("plexSignedIn").GetBoolean());
         Assert.Equal("", so.GetProperty("plexAccount").GetString());
         Assert.DoesNotContain("plex-token-1", File.ReadAllText(Path.Combine(data, "settings.json")));

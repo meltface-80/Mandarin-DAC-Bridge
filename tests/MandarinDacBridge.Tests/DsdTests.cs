@@ -170,7 +170,7 @@ public class DsdMalformedTests
             using var cancel = new CancellationTokenSource(TimeSpan.FromMilliseconds(300));
             var clock = System.Diagnostics.Stopwatch.StartNew();
             var open = Task.Run(() => DsdSource.Open($"http://127.0.0.1:{port}/a.dsf", 0, [], _ => { }, cancel.Token));
-            Assert.True(await Task.WhenAny(open, Task.Delay(TimeSpan.FromSeconds(4))) == open, "opening didn't give up when cancelled");
+            Assert.True(await open.EndsWithin(TimeSpan.FromSeconds(4)), "opening didn't give up when cancelled");
             Assert.True(open.IsCanceled || open.Exception?.InnerException is OperationCanceledException, $"ended with {open.Status}");
             Assert.True(clock.Elapsed < TimeSpan.FromSeconds(1.5), $"took {clock.Elapsed}");
         }
@@ -235,12 +235,12 @@ public class DsdMalformedTests
                 return s;
             });
             // However long the header takes, the stall must begin: the samples are asked for.
-            await Task.WhenAny(stalled.Task, open, Task.Delay(TimeSpan.FromSeconds(10)));
+            _ = await Task.WhenAny(stalled.Task, open).EndsWithin(TimeSpan.FromSeconds(10));
             Assert.True(stalled.Task.IsCompleted, open.IsCompleted ? "it ended before asking for the samples" : "the samples were never asked for");
             // Stopped while stalled: it gives up promptly.
             var clock = System.Diagnostics.Stopwatch.StartNew();
             cancel.CancelAfter(TimeSpan.FromMilliseconds(200));
-            Assert.True(await Task.WhenAny(open, Task.Delay(TimeSpan.FromSeconds(4))) == open, "it didn't give up when cancelled");
+            Assert.True(await open.EndsWithin(TimeSpan.FromSeconds(4)), "it didn't give up when cancelled");
             Assert.True(clock.Elapsed < TimeSpan.FromSeconds(1.5), $"took {clock.Elapsed}");
         }
         finally

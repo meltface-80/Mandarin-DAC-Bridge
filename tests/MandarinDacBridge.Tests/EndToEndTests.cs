@@ -165,7 +165,7 @@ public sealed partial class EndToEndTests(ITestOutputHelper output) : IAsyncLife
     private async Task<JsonElement> Post(string path, string json)
     {
         using var res = await Http.PostAsync($"http://127.0.0.1:{port}{path}", new StringContent(json, Encoding.UTF8, "application/json"));
-        return JsonDocument.Parse(await res.Content.ReadAsStringAsync()).RootElement;
+        return JsonElement.Parse(await res.Content.ReadAsStringAsync());
     }
 
     // ------------------------------------------------------------ Roon Bridge (a pretend one, as Roon's package lays it out)

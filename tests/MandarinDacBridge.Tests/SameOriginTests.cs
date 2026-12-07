@@ -101,7 +101,7 @@ public sealed partial class EndToEndTests
         Assert.Equal(HttpStatusCode.Forbidden, await PostAs($"/api/dacs/{id}/settings", "{\"level\":100}", null, "http://evil.example"));
         Assert.Equal(HttpStatusCode.Forbidden, await PostAs("/api/services/soloist", "", "cross-site", "http://evil.example"));
         Assert.Equal(HttpStatusCode.Forbidden, await PostAs($"/upnp/{id}/RenderingControl/control", "", "cross-site", "http://evil.example"));
-        var services = JsonDocument.Parse(await Http.GetStringAsync($"{self}/api/services")).RootElement;
+        var services = JsonElement.Parse(await Http.GetStringAsync($"{self}/api/services"));
         Assert.False(services.GetProperty("squeezelite").GetBoolean());
         Assert.Equal("40", await Volume(id));
 
