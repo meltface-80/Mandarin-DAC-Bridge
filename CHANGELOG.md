@@ -8,6 +8,19 @@ the owner publishes a release is the release (`dev/release.md`).
 On `dev`, not yet given a version: the owner names it when the dev tests are checked out
 (`dev/release.md`).
 
+### Fixed
+
+- **Every check failed on all three systems, on code nobody had changed.** The repository didn't
+  pin a .NET SDK, so `dotnet` built with the newest one on the machine. When GitHub's runners gained
+  the .NET 11 SDK, its new analyzer rules (CA2026: `JsonDocument.Parse(…).RootElement` leaks the
+  document; CA2027: `Task.WhenAny` with `Task.Delay` leaves the timer running) became errors in 11
+  places in the tests, since every warning is an error. `global.json` now pins the SDK to .NET 10
+  (any 10.0 feature band); the installers and the Docker image already built with .NET 10. The 11
+  findings are fixed too (`JsonElement.Parse`, and `EndsWithin`, a wait that leaves no timer behind),
+  so the tests also build clean with .NET 11, for when the pin moves. Class of error: a build that
+  depends on whatever toolchain the machine has. `SdkPinTests` fails when `global.json` is missing
+  or lets in an SDK of another major version than the bridge targets.
+
 ## [1.2.0] — 2026-10-19
 
 The bridge's own ffmpeg; the Mac installer needs no Homebrew and tidies up after earlier versions.

@@ -52,7 +52,7 @@ public sealed class PlexLinkTests : IDisposable
     });
 
     private static async Task Within(Task t, int seconds) =>
-        Assert.True(await Task.WhenAny(t, Task.Delay(TimeSpan.FromSeconds(seconds))) == t, "plex.tv was waited on for ever");
+        Assert.True(await t.EndsWithin(TimeSpan.FromSeconds(seconds)), "plex.tv was waited on for ever");
 
     // Whose sign-in it is: no answer, no name (before 1.1.17 the question waited for ever).
     [Fact]

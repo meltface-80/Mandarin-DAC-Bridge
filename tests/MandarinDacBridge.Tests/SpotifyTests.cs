@@ -130,7 +130,7 @@ public sealed partial class EndToEndTests
         {
             var text = await res.Content.ReadAsStringAsync();
             Assert.DoesNotContain("test-key-123", text);
-            Assert.True(JsonDocument.Parse(text).RootElement.GetProperty("soloistKey").GetBoolean());
+            Assert.True(JsonElement.Parse(text).GetProperty("soloistKey").GetBoolean());
         }
         Assert.DoesNotContain("test-key-123", await Http.GetStringAsync($"http://127.0.0.1:{port}/api/dacs"));
         await fake.Connected.Task.WaitAsync(TimeSpan.FromSeconds(15));
