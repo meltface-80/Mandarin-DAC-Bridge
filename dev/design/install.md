@@ -46,7 +46,7 @@ Almost everything `ffmpeg-full` installs is never used.
 |---|---|
 | macOS | Homebrew → `ffmpeg-full` (and Homebrew and Apple's command-line tools first, if missing) |
 | Windows | winget → `Gyan.FFmpeg` (Gyan's full build); a user who already has the essentials build is told to remove it |
-| Linux / Docker | Debian's `ffmpeg` in the image (has libsoxr) |
+| Linux / Docker | Debian's `ffmpeg` in the image (has libsoxr); since 2026-12-07 a native install, Part 3 |
 
 ### The options weighed
 
@@ -129,7 +129,11 @@ decided that is what is needed (2026-10-19). `CLAUDE.md` says so under *Owner's 
 - **The release** (`release.yml`) builds it for all six: natively on each runner, the Intel Mac on
   the Apple silicon runner for x86_64, Windows ARM64 on the Windows ARM runner. Each build's
   archive holds it, and `SHA256SUMS` covers the archive.
-- **Docker** keeps Debian's ffmpeg, which has SoX and gets Debian's security updates.
+- **The Linux installer** (`tools/linux/install.sh`, 2026-12-07, Part 3): from a release, the same as
+  the Mac's. With no release, or a build that doesn't run there, it builds the bridge and this ffmpeg
+  on the machine, with the compilers from apt.
+- **Docker** (the test images only, since 2026-12-07) keeps the distribution's ffmpeg, which has SoX:
+  the image is Ubuntu 24.04, from the .NET 10 runtime image.
 
 ### Decision 3: an earlier `ffmpeg-full` is tidied up on the Mac (changed by the owner, 2026-10-19)
 
@@ -243,6 +247,64 @@ not the K5 Pro's cause until a probe from that Mac shows it.
   (`Native/CoreAudioProbe.cs`) runs only on a Mac: CI's macOS runner runs `--diagnose`, which
   probes its devices.
 - The fix of the cause follows once a user's probe shows it.
+
+## Part 3: a native install on Linux (the owner's decision, 2026-12-07)
+
+### Why
+
+Docker was the Linux install. On a DietPi box with the Compose plugin missing, then with the DAC
+plugged in and seen by Linux but not by the bridge, it was the wrong tool: Docker hides
+`/proc/asound` from any container that isn't privileged (it is on Docker's default list of masked
+paths), and the bridge finds DACs there, so since 1.1.29 dropped `--privileged` the container saw no
+DACs. The owner chose a native install instead of fixing the container: one line, like the Mac's
+and Windows', and no Docker in the README or the site.
+
+### What it does (`tools/linux/install.sh`)
+
+- **Run as root**, one line: `sudo bash -c "$(curl -fsSL …/tools/linux/install.sh)"`. Needs Linux
+  with systemd, on x86-64 (`linux-x64`) or ARM64 (`linux-arm64`); another processor is told there is
+  no build, and nothing changes.
+- **The build:** the latest release's `mandarin-dac-bridge-<rid>.tar.gz`, checked against its
+  `SHA256SUMS` exactly as the Mac installer does (the same `latest_tag`, `fetch` and `sum_check`).
+  If there is no release or no build for the processor, or the release's program doesn't run there
+  (`--version` fails: a C library older than the build's), the bridge is built on the machine from
+  `main` with a private .NET 10 SDK in `/opt/mandarin-dac-bridge/.dotnet`, and its ffmpeg with
+  `tools/ffmpeg/build.sh`, after installing `clang`, `build-essential`, `zlib1g-dev`, `libssl-dev`
+  and `xz-utils` from apt. The release's ffmpeg is used only if it answers with SoX there.
+  `-- --archive <file>` installs a release archive given by hand, unchecked (offline, or a build of
+  one's own).
+- **Where:** the program and `ffmpeg/` in `/opt/mandarin-dac-bridge`; the settings (`DATA_DIR`) in
+  `/var/lib/mandarin-dac-bridge`, mode 700 (they hold the connections' keys and tokens).
+- **Runs as root** (the owner's decision): a systemd service, `mandarin-dac-bridge`, enabled at boot,
+  `Restart=always`, `PORT=55500` and `DATA_DIR` in the unit. The unit is written afresh by each run;
+  the owner's own variables go in a drop-in (`systemctl edit`), which updates leave alone. The
+  installer finds the port a drop-in sets for its start-up check.
+- **Its log** is systemd's journal (`journalctl -u mandarin-dac-bridge`): the bridge writes to its
+  standard output.
+- **Installed besides:** ALSA's library (`libasound2t64` or `libasound2`) if missing, and the
+  compilers when it builds. Not what the optional connections need (PulseAudio, `python3-venv`,
+  `bzip2`): they are named at the end, since every connection besides UPnP is off by default.
+- **From Docker:** a container named `mandarin-dac-bridge` is stopped and set not to restart (it
+  would hold the DACs and the port); its `settings.json` and `roon-api.json` are copied over when
+  this machine has no settings yet. The container and its volume stay, to remove by hand.
+- **Run again to update**; the settings stay. **`tools/linux/uninstall.sh`** removes the service, the
+  unit and its drop-ins, `/opt/mandarin-dac-bridge` and `/var/lib/mandarin-dac-bridge`, as the Mac's
+  removes its folder; the packages stay.
+- **Docker stays for the test images** (`test-image.yml`, the owner's box): `Dockerfile`,
+  `docker-compose.yml` and `dev/release.md`'s command are unchanged, and not described to users.
+
+### Tested
+
+`LinuxInstallerTests` and `InstallerTests` run the script's own functions: the build for each
+processor, the unit it writes, the download and checksum check against a stand-in GitHub, and that
+the uninstaller removes what the installer put there; and the README and the site give the scripts'
+own lines. A whole install was run by hand under systemd in an Ubuntu 24.04 container, from an
+archive (`--archive`) of a 1.2.0 build with a stand-in ffmpeg (Ubuntu's, as ffmpeg.org can't be
+reached here): the service started, its log was in the journal, the settings folder was 700, a
+second run with `PORT=55600` in a drop-in found it there, and the uninstaller left nothing. The
+1.2.0 program built on Ubuntu 24.04 needs glibc 2.34 and ran on Debian 12 (2.36). Not tried: the
+download from a real release (none is published yet), the build on the machine (the .NET SDK's
+host is blocked here), a real DAC, ARM64, and the move from a real Docker install.
 
 ## The owner's decisions (2026-10-19)
 

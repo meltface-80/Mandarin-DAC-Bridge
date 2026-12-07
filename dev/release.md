@@ -90,8 +90,8 @@ and `linux/arm64`, by `test-image.yml`:
   the port of the locally built one, so switching between them keeps every setting.
 - The image is named in the workflow, not taken from the repository's name: a renamed repository
   must not send builds to a new name that no command pulls.
-- No `latest` image, and no release image: users on `main` build the image themselves (README).
-  Publishing release images would be the owner's decision.
+- No `latest` image, and no release image: Docker is for the test images. Users install natively
+  (`tools/linux/install.sh`, 2026-12-07); publishing release images would be the owner's decision.
 - If a pull answers `denied`, the package is private: GitHub → the profile's Packages →
   `mandarin-dac-bridge` → Package settings → visibility, before anything else.
 
@@ -117,7 +117,7 @@ docker pull ghcr.io/meltface-80/mandarin-dac-bridge:NEW-test && {
 ```
 
 **Use the volume the box already has.** A wrong volume name doesn't fail: the bridge starts with
-empty settings. `docker run` (the README's command) made `dac-bridge-data`; Compose puts its
+empty settings. `docker run` (the README's command until 2026-12-07, and this one) made `dac-bridge-data`; Compose puts its
 project name in front (`mandarin-dac-bridge_dac-bridge-data` for a clone in `Mandarin-DAC-Bridge`).
 `docker volume ls` shows which one holds the settings.
 

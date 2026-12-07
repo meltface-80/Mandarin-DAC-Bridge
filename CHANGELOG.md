@@ -8,6 +8,28 @@ the owner publishes a release is the release (`dev/release.md`).
 On `dev`, not yet given a version: the owner names it when the dev tests are checked out
 (`dev/release.md`).
 
+### Added
+
+- **A one-line native install on Linux, instead of Docker.** `sudo bash -c "$(curl -fsSL
+  …/tools/linux/install.sh)"` installs the bridge and its own ffmpeg (with SoX) from the latest
+  release, checked against its `SHA256SUMS` like the Mac's, in `/opt/mandarin-dac-bridge`, with the
+  settings in `/var/lib/mandarin-dac-bridge` (owner-only), and runs it as a systemd service,
+  `mandarin-dac-bridge`, as root, at every boot. With no release, no build for the processor, or a
+  build too new for the machine's C library, it builds both there. It installs ALSA's library if
+  missing and nothing for the optional connections, which it names. A bridge left in Docker is
+  stopped and kept from restarting, and its settings come over. `tools/linux/uninstall.sh` removes
+  it. Its log is the journal; variables go in a `systemctl edit` drop-in. Why: in Docker the bridge
+  saw no DACs at all since 1.1.29 (Docker hides `/proc/asound` from a container that isn't
+  privileged, and that is where the bridge finds them), and setting up Docker and its Compose plugin
+  was a step of its own. The owner chose a native install over fixing the container
+  (`dev/design/install.md`, Part 3).
+
+### Changed
+
+- **The README and the site describe the native install on Linux, not Docker.** The Dockerfile and
+  `docker-compose.yml` stay for the test images. The Mac installer, run on Linux, gives the Linux
+  line.
+
 ### Fixed
 
 - **Every check failed on all three systems, on code nobody had changed.** The repository didn't
