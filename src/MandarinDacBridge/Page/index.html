@@ -386,7 +386,7 @@ function spotifyState(sv, statuses) {
   else if (!sv.soloist) parts.push("Soloist isn't on this machine yet: <b>Download Soloist</b> fetches it from Spotify.");
   else parts.push(esc(sv.soloistVersion.replace(/ \(g[0-9a-f]+\).*$/, "")) + (sv.soloistExpires ? ` · this build lasts until ${esc(sv.soloistExpires)}` : ""));
   if (!sv.soloistKey) parts.push("Type your Soloist API key.");
-  if (!sv.pulseAudio) parts.push("Needs PulseAudio: <code>sudo apt install pulseaudio</code> (it's in the Docker image).");
+  if (!sv.pulseAudio) parts.push("Needs PulseAudio: <code>sudo apt install pulseaudio</code>.");
   if (statuses.length) parts.push(esc(statuses[0]));
   return parts.join("<br>");
 }
