@@ -55,7 +55,7 @@ public sealed class DownloadTests : IDisposable
             await using var body = await Download.Open(Url, CancellationToken.None, Idle);
             await body.CopyToAsync(Stream.Null);
         });
-        Assert.True(await Task.WhenAny(read, Task.Delay(TimeSpan.FromSeconds(5))) == read, "the download never gave up");
+        Assert.True(await read.EndsWithin(TimeSpan.FromSeconds(5)), "the download never gave up");
         var e = await Assert.ThrowsAsync<TimeoutException>(() => read);
         Assert.Contains("127.0.0.1 sent nothing for 1 seconds", e.Message);
         Assert.True(clock.Elapsed < TimeSpan.FromSeconds(4), $"took {clock.Elapsed}");
@@ -67,7 +67,7 @@ public sealed class DownloadTests : IDisposable
     {
         Serve(_ => Task.CompletedTask);
         var open = Download.Open(Url, CancellationToken.None, Idle);
-        Assert.True(await Task.WhenAny(open, Task.Delay(TimeSpan.FromSeconds(5))) == open, "the download never gave up");
+        Assert.True(await open.EndsWithin(TimeSpan.FromSeconds(5)), "the download never gave up");
         var e = await Assert.ThrowsAsync<TimeoutException>(() => open);
         Assert.Contains("127.0.0.1 didn't answer", e.Message);
     }

@@ -167,7 +167,7 @@ tidy_old_ffmpeg() {
   [ -z "$kept" ] || echo "Kept, as Homebrew still counts them needed:$kept"
 }
 
-if [ "$(uname)" != "Darwin" ]; then echo "This installer is for macOS. On Linux, use Docker (see the README)."; exit 1; fi
+if [ "$(uname)" != "Darwin" ]; then echo "This installer is for macOS. On Linux: sudo bash -c \"\$(curl -fsSL https://raw.githubusercontent.com/$OWNER_REPO/main/tools/linux/install.sh)\""; exit 1; fi
 case "$(uname -m)" in
   arm64) RID="osx-arm64" ;;
   *)     RID="osx-x64" ;;

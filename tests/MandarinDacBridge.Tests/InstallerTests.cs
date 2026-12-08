@@ -1,7 +1,7 @@
 // InstallerTests.cs — the installers fetch the latest release's build and its SHA256SUMS from that one
 // release (release.yml makes the sums), and check one against the other: a build that differs, or that
 // the sums don't list, is refused. Each installer's own functions are run here, taken from the script as
-// it is (tools/mac/install.sh: latest_tag, fetch, sum_check; tools/windows/install.ps1: Get-LatestTag,
+// it is (tools/mac/install.sh and tools/linux/install.sh: latest_tag, fetch, sum_check; tools/windows/install.ps1: Get-LatestTag,
 // Get-File, Test-Sum), against a pretend GitHub on a local port.
 using System.Diagnostics;
 using System.Net;
@@ -77,8 +77,16 @@ public sealed class InstallerTests : IDisposable
         { $"HASH *{Name}\n", 0 },                                                             // sha256sum's binary mark
     };
 
-    private static string Bash(string function) =>
-        Regex.Match(Script("tools", "mac", "install.sh"), $@"^{function}\(\) \{{.*?^\}}", RegexOptions.Multiline | RegexOptions.Singleline).Value;
+    private static string Bash(string function, string os = "mac") =>
+        Regex.Match(Script("tools", os, "install.sh"), $@"^{function}\(\) \{{.*?^\}}", RegexOptions.Multiline | RegexOptions.Singleline).Value;
+
+    // The same functions, from the Linux installer.
+    private static (int Code, string Out) RunLinux(string function, params string[] args)
+    {
+        var body = Bash(function, "linux");
+        Assert.NotEqual("", body);
+        return RunOut("bash", ["-c", body + $"\n{function} \"$@\"", "bash", .. args]);
+    }
 
     private static string Pwsh(string function) =>
         Regex.Match(Script("tools", "windows", "install.ps1"), $@"^function {function}\(.*?^\}}", RegexOptions.Multiline | RegexOptions.Singleline).Value;
@@ -122,6 +130,9 @@ public sealed class InstallerTests : IDisposable
             Assert.Equal((0, "v1.2.3"), RunBash("latest_tag", $"http://127.0.0.1:{port}/repo"));
             Assert.Equal((0, ""), RunBash("latest_tag", $"http://127.0.0.1:{port}/none"));
             Assert.NotEqual(0, RunBash("latest_tag", gone).Code);
+            Assert.Equal((0, "v1.2.3"), RunLinux("latest_tag", $"http://127.0.0.1:{port}/repo"));
+            Assert.Equal((0, ""), RunLinux("latest_tag", $"http://127.0.0.1:{port}/none"));
+            Assert.NotEqual(0, RunLinux("latest_tag", gone).Code);
         }
         if (Has("pwsh"))
         {
@@ -143,6 +154,9 @@ public sealed class InstallerTests : IDisposable
             Assert.Equal((0, "404"), RunBash("fetch", $"http://127.0.0.1:{port}/SHA256SUMS", file));
             Assert.NotEqual(0, RunBash("fetch", $"http://127.0.0.1:{port}/broken", file).Code);
             Assert.NotEqual(0, RunBash("fetch", $"http://127.0.0.1:{Free()}/file", file).Code);
+            Assert.Equal((0, "200"), RunLinux("fetch", $"http://127.0.0.1:{port}/file", file));
+            Assert.Equal((0, "404"), RunLinux("fetch", $"http://127.0.0.1:{port}/SHA256SUMS", file));
+            Assert.NotEqual(0, RunLinux("fetch", $"http://127.0.0.1:{port}/broken", file).Code);
         }
         if (Has("pwsh"))
         {
@@ -160,6 +174,7 @@ public sealed class InstallerTests : IDisposable
         var (_, sums) = Release($"HASH  {Name}\n");
         var missing = Path.Combine(Path.GetTempPath(), "mdb-no-such-build");
         if (!OperatingSystem.IsWindows()) Assert.Equal(3, RunBash("sum_check", missing, Name, sums).Code);
+        if (!OperatingSystem.IsWindows()) Assert.Equal(3, RunLinux("sum_check", missing, Name, sums).Code);
         if (Has("pwsh")) Assert.Equal(9, RunPwsh("Test-Sum", missing, Name, sums).Code);
     }
 
@@ -176,6 +191,15 @@ public sealed class InstallerTests : IDisposable
         if (OperatingSystem.IsWindows()) return;   // a bash script: the Linux and macOS runs check it
         var (file, sums) = Release(sumsLine);
         Assert.Equal(expected, RunBash("sum_check", file, Name, sums).Code);
+    }
+
+    [Theory]
+    [MemberData(nameof(Cases))]
+    public void TheLinuxInstaller_ChecksTheBuildAgainstTheReleasesSums(string sumsLine, int expected)
+    {
+        if (OperatingSystem.IsWindows()) return;   // a bash script: the Linux and macOS runs check it
+        var (file, sums) = Release(sumsLine);
+        Assert.Equal(expected, RunLinux("sum_check", file, Name, sums).Code);
     }
 
     [Theory]
@@ -201,6 +225,11 @@ public sealed class InstallerTests : IDisposable
         Assert.Contains("fetch \"$AT/$NAME\"", mac);
         Assert.Contains("fetch \"$AT/SHA256SUMS\"", mac);
         Assert.DoesNotContain("releases/latest/download", mac);
+        var linux = Script("tools", "linux", "install.sh");
+        Assert.Contains("AT=\"https://github.com/$OWNER_REPO/releases/download/$TAG\"", linux);
+        Assert.Contains("fetch \"$AT/$NAME\"", linux);
+        Assert.Contains("fetch \"$AT/SHA256SUMS\"", linux);
+        Assert.DoesNotContain("releases/latest/download", linux);
         var win = Script("tools", "windows", "install.ps1");
         Assert.Contains("$at = \"https://github.com/$OwnerRepo/releases/download/$tag\"", win);
         Assert.Contains("Get-File \"$at/$name\"", win);

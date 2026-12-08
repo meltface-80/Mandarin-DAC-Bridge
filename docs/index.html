@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mandarin DAC Bridge &mdash; install &amp; docs</title>
-<meta name="description" content="Mandarin DAC Bridge by MusicD &mdash; holds your USB DACs exclusively and bit-perfect, and offers each one to Audirvana and Mandarin as a UPnP renderer. One-line Mac install, Docker for Linux.">
+<meta name="description" content="Mandarin DAC Bridge by MusicD &mdash; holds your USB DACs exclusively and bit-perfect, and offers each one to Audirvana and Mandarin as a UPnP renderer. One-line install on macOS, Windows and Linux.">
 <link rel="icon" href="icon.png">
 <link rel="apple-touch-icon" href="icon-512.png">
 <meta property="og:title" content="Mandarin DAC Bridge">
@@ -171,7 +171,7 @@
     <a href="#features">Features</a>
     <a href="#mac">Mac</a>
     <a href="#windows">Windows</a>
-    <a href="#docker">Docker</a>
+    <a href="#linux">Linux</a>
     <a href="#apps">Audirvana &amp; Mandarin</a>
     <a href="#more">More</a>
     <a href="#remove">Uninstall</a>
@@ -194,7 +194,7 @@
     <span class="badge">v1.2.0</span>
     <span class="badge plain">macOS 14+ · macOS 27</span>
     <span class="badge plain">Windows 10 · 11</span>
-    <span class="badge plain">Linux · Docker</span>
+    <span class="badge plain">Linux · DietPi · Raspberry Pi</span>
     <span class="badge plain">Bit-perfect</span>
     <span class="badge plain">DSD as DoP</span>
     <span class="badge plain">UPnP / DLNA</span>
@@ -208,7 +208,7 @@
   <div class="cta">
     <a class="primary" href="#mac">Install on a Mac</a>
     <a href="#windows">Install on Windows</a>
-    <a href="#docker">Install with Docker</a>
+    <a href="#linux">Install on Linux</a>
   </div>
 </header>
 
@@ -275,7 +275,7 @@
   <div class="wrap">
     <h2>Install on a Mac</h2>
     <p class="lead">The easy way: one line in Terminal. macOS 14 or newer, macOS 27 included, Apple silicon or
-      Intel. No Docker needed.</p>
+      Intel.</p>
     <div class="out">
       <div class="firstrun"><ol start="1"><li><b>Open Terminal</b>: press Command-Space, type <b>Terminal</b> and press Return.</li></ol></div>
       <div class="firstrun"><ol start="2"><li><b>Paste this line</b> and press Return.</li></ol></div>
@@ -340,52 +340,47 @@ xattr -dr com.apple.quarantine ~/Mandarin-DAC-Bridge   # downloaded by a browser
   </div>
 </section>
 
-<section id="docker">
+<section id="linux">
   <div class="wrap">
-    <h2>Install with Docker</h2>
+    <h2>Install on Linux</h2>
     <p class="lead">On an always-on Linux machine with the DACs plugged into it: DietPi on an Intel i5, a NUC, a
-      Raspberry Pi 4/5 on a 64-bit OS. Choose <b>docker run</b> or <b>docker compose</b>, fill in what you need
-      and copy the command. Docker builds the bridge from this repository the first time.</p>
-
-    <div class="builder">
-      <label>Time zone<input type="text" id="b-tz" value="Europe/London" spellcheck="false"></label>
-      <label>Port<input type="text" id="b-port" value="55500" inputmode="numeric"></label>
-      <label>This machine's IP (optional)<input type="text" id="b-ip" placeholder="only if it has several networks" spellcheck="false"></label>
-    </div>
-
-    <div class="tabs" role="tablist" aria-label="How to run it">
-      <button type="button" class="on" role="tab" aria-selected="true" data-tab="run">docker run</button>
-      <button type="button" role="tab" aria-selected="false" data-tab="compose">docker compose</button>
-    </div>
-
+      Raspberry Pi 4/5 on a 64-bit OS. Debian 12, Ubuntu 22.04, DietPi or Raspberry Pi OS on bookworm, or newer;
+      x86-64 or ARM64, with systemd. One line in the machine's terminal.</p>
     <div class="out">
+      <div class="firstrun"><ol start="1"><li><b>Open a terminal</b> on the machine, or connect to it with
+        <code>ssh</code>.</li></ol></div>
+      <div class="firstrun"><ol start="2"><li><b>Paste this line</b> and press Return (as root on DietPi,
+        <code>sudo</code> can be left out).</li></ol></div>
       <div class="codebox">
-        <button class="copy-btn" id="copy">Copy</button>
-<pre id="cmd"></pre>
+        <button class="copy-btn" data-copy>Copy</button>
+<pre>sudo bash -c "$(curl -fsSL https://raw.githubusercontent.com/meltface-80/Mandarin-DAC-Bridge/main/tools/linux/install.sh)"</pre>
       </div>
-      <p class="flow-note" id="cmd-note"></p>
-
-      <div class="note"><b><code>--network host</code> is required.</b> Audirvana and Mandarin find the bridge by multicast,
-        which doesn't cross Docker's bridge network. Docker Desktop for Mac and Windows has no real host networking:
-        on a Mac, use the <a href="#mac">one-line install</a>.</div>
-      <div class="note"><b>The sound devices.</b> <code>-v /dev/snd:/dev/snd</code> and
-        <code>--device-cgroup-rule 'c 116:* rmw'</code> work together: the mount keeps the list of sound devices
-        current, so a DAC plugged in later is found too, and the rule lets the container open every sound device,
-        and no other device on the host. Leave out either and the DACs may not appear.</div>
-      <div class="note"><b>Mandarin on the same machine?</b> If its container has <code>--device /dev/snd</code>,
-        switch off its local output for the DACs (Settings → Audio Devices), so the bridge can hold them.</div>
-    </div>
-
-    <div class="firstrun" style="margin-top:22px">
-      <ol>
-        <li>Open <b>http://&lt;server-ip&gt;:<span class="port">55500</span></b>: a tile for each USB DAC.</li>
-        <li>Point <a href="#apps">Audirvana and Mandarin</a> at the <b>"(Bridge)"</b> devices.</li>
-        <li><b>To update</b>, run the same command again. The settings volume is kept.</li>
-      </ol>
-      <p style="font-size:12.5px;color:var(--muted);margin-top:12px">If Docker isn't installed:
-        <code>dietpi-software install 162</code> (Docker) and <code>134</code> (Docker Compose) on DietPi, or
-        <code>curl -fsSL https://get.docker.com | sh</code> on Debian, Ubuntu and Raspberry Pi OS. Building from the
-        repository needs <code>git</code> (<code>apt install git</code>).</p>
+      <div class="firstrun"><ol start="3"><li><b>Done.</b> It lists the USB DACs it found and the page's address:
+        open <b>http://&lt;server-ip&gt;:55500</b>, a tile for each USB DAC. The bridge starts by itself at every
+        boot.</li></ol></div>
+      <div class="note"><b>What it installs:</b> the bridge, one program, and its own small ffmpeg built with SoX, in
+        <code>/opt/mandarin-dac-bridge</code>, checked against the release's checksums, with the settings in
+        <code>/var/lib/mandarin-dac-bridge</code>, run as the <code>mandarin-dac-bridge</code> service (as root, like
+        the machine's other sound services). Besides that, only ALSA's library if it's missing. With no ready-made
+        build for the machine, it builds both there instead (a few minutes, once, with the compilers from apt).
+        <b>To update</b>, paste the same line again; your settings are kept.</div>
+      <div class="note"><b>The log:</b> <code>journalctl -u mandarin-dac-bridge -f</code>. <b>Settings of your own</b>
+        (<a href="#settings">Settings</a>): <code>sudo systemctl edit mandarin-dac-bridge</code>, add lines like
+        <code>Environment=LOCK_GRACE_S=20</code> under <code>[Service]</code>, then
+        <code>sudo systemctl restart mandarin-dac-bridge</code>. An update keeps them.</div>
+      <div class="note"><b>Coming from Docker?</b> The installer stops the <code>mandarin-dac-bridge</code> container,
+        keeps it from starting again, and brings its settings over. <code>docker rm mandarin-dac-bridge</code> removes
+        it afterwards.</div>
+      <div class="note"><b>Mandarin on the same machine?</b> Switch off its own output to the DACs (Settings → Audio
+        Devices), so the bridge can hold them.</div>
+      <details class="firstrun">
+        <summary><b>Offline, or a build of your own?</b></summary>
+        <p style="font-size:14px;color:var(--muted);margin-top:14px">Download
+          <code>mandarin-dac-bridge-linux-x64.tar.gz</code> (or <code>-linux-arm64</code>) from the
+          <a href="https://github.com/meltface-80/Mandarin-DAC-Bridge/releases/latest">latest release</a>, then add
+          <code>-- --archive &lt;that file&gt;</code> after the line's closing quote. The archive is installed as it
+          is, unchecked.</p>
+      </details>
     </div>
   </div>
 </section>
@@ -443,15 +438,15 @@ xattr -dr com.apple.quarantine ~/Mandarin-DAC-Bridge   # downloaded by a browser
           for Developers</a> (needs Premium), typed on the page. It is never shown again.<br>
           · <b>Soloist</b>, which may not be passed around: <b>Download Soloist</b> on the page fetches Spotify's own
           build for the machine. A build lasts 90 days; the page shows until when.<br>
-          · <b>Linux with glibc 2.38 or later</b> (Debian 13, Ubuntu 24.04, Raspberry Pi OS trixie), or the Docker
-          image on anything older. There is no Soloist for macOS.<br>
-          · <b>PulseAudio</b> (<code>sudo apt install pulseaudio</code>; in the Docker image already).</p>
+          · <b>Linux with glibc 2.38 or later</b> (Debian 13, Ubuntu 24.04, DietPi and Raspberry Pi OS on trixie);
+          bookworm is too old for Soloist. There is no Soloist for macOS.<br>
+          · <b>PulseAudio</b> (<code>sudo apt install pulseaudio</code>).</p>
         <p>Soloist plays into a private PulseAudio with no sound card, only a pipe the bridge reads, so its sound takes
           the same exclusive path as everything else, at 44.1 kHz, paced by the DAC: nothing is resampled. If another
           app has the DAC, Spotify is paused. Spotify's volume sets the DAC's own, where it has one; otherwise it stays at
           100%.</p>
         <p>Soloist takes the key only on its command line, so other accounts on the same machine could read it from
-          the process list; on a machine you share, run the bridge in Docker. On a Mac, the Spotify app itself plays
+          the process list. On a machine only you log in to, that doesn't matter. On a Mac, the Spotify app itself plays
           through the bridge instead (<a href="#mac-apps">below</a>).</p>
       </div>
       <div class="info-card" id="qobuz">
@@ -459,7 +454,7 @@ xattr -dr com.apple.quarantine ~/Mandarin-DAC-Bridge   # downloaded by a browser
         <h3>Through QobuzProxy</h3>
         <p>Switch on <b>Qobuz Connect</b> on the bridge's page, press <b>Install QobuzProxy</b> (it fetches
           <a href="https://github.com/leolobato/qobuz-proxy">QobuzProxy</a> into a private Python environment; Python 3.10
-          or later must be on the machine, and is in the Docker image), then <b>Sign in to Qobuz</b> on QobuzProxy's own
+          or later must be on the machine, with <code>venv</code>: on Linux, <code>sudo apt install python3-venv</code>), then <b>Sign in to Qobuz</b> on QobuzProxy's own
           page. Each DAC then appears in the Qobuz app's device list, as "&lt;DAC&gt; (Bridge)".</p>
         <p>QobuzProxy speaks Qobuz Connect and hands each track to the DAC's UPnP device, so Qobuz plays through the
           bridge like Audirvana does, in hi-res up to the DAC's best rate, under the same one-app-at-a-time rule.</p>
@@ -496,8 +491,9 @@ xattr -dr com.apple.quarantine ~/Mandarin-DAC-Bridge   # downloaded by a browser
         <div class="sym">Roon Bridge</div>
         <h3>Downloaded from Roon Labs, run beside the bridge</h3>
         <p>Switch on <b>Roon Bridge</b> under <i>Connections</i> and press <b>Download Roon Bridge</b>. Like RoPieee, the
-          bridge fetches Roon's own build from Roon Labs. On Linux and in Docker it's unpacked, checked with Roon's own
-          check, and run by the bridge (no root, no system service; it updates itself). On a Mac the app goes into
+          bridge fetches Roon's own build from Roon Labs. On Linux it's unpacked, checked with Roon's own
+          check, and run by the bridge (no system service of its own; it updates itself; unpacking needs
+          <code>bzip2</code>). On a Mac the app goes into
           your own Applications folder (<code>~/Applications</code>) and is opened; on Windows Roon's installer opens. Then in Roon: <i>Settings → Audio</i>, and enable
           the DACs under this machine's name.</p>
         <p>Roon Bridge plays to the DACs itself, so while it's on the bridge lets go of each DAC whenever nothing plays
@@ -533,8 +529,7 @@ xattr -dr com.apple.quarantine ~/Mandarin-DAC-Bridge   # downloaded by a browser
     <div class="tabs" role="tablist" aria-label="How it was installed">
       <button type="button" class="on" role="tab" aria-selected="true" data-rtab="mac">Mac</button>
       <button type="button" role="tab" aria-selected="false" data-rtab="win">Windows</button>
-      <button type="button" role="tab" aria-selected="false" data-rtab="run">docker run</button>
-      <button type="button" role="tab" aria-selected="false" data-rtab="compose">docker compose</button>
+      <button type="button" role="tab" aria-selected="false" data-rtab="linux">Linux</button>
     </div>
 
     <div class="out" data-pane="mac">
@@ -568,26 +563,14 @@ rm -rf ~/Mandarin-DAC-Bridge</pre>
         <code>winget uninstall Gyan.FFmpeg</code> removes it.</div>
     </div>
 
-    <div class="out" data-pane="run" hidden>
+    <div class="out" data-pane="linux" hidden>
       <div class="codebox">
         <button class="copy-btn" data-copy>Copy</button>
-<pre><span class="c"># Stop and remove the container, its image and its settings volume</span>
-docker stop mandarin-dac-bridge
-docker rm mandarin-dac-bridge
-docker rmi mandarin-dac-bridge
-docker volume rm dac-bridge-data</pre>
+<pre>sudo bash -c "$(curl -fsSL https://raw.githubusercontent.com/meltface-80/Mandarin-DAC-Bridge/main/tools/linux/uninstall.sh)"</pre>
       </div>
-      <div class="note">Leave out the last line to keep the settings for a later reinstall.</div>
-    </div>
-
-    <div class="out" data-pane="compose" hidden>
-      <div class="codebox">
-        <button class="copy-btn" data-copy>Copy</button>
-<pre><span class="c"># In the folder with the docker-compose.yml</span>
-docker compose down --rmi local --volumes</pre>
-      </div>
-      <div class="note"><code>--volumes</code> deletes the settings too; leave it out to keep them. Then delete the
-        folder: <code>cd .. &amp;&amp; rm -rf mandarin-dac-bridge</code>.</div>
+      <div class="note">It stops and removes the service, the program and its own ffmpeg
+        (<code>/opt/mandarin-dac-bridge</code>), and its settings and what the page downloaded
+        (<code>/var/lib/mandarin-dac-bridge</code>). ALSA's library, and the compilers if it built there, stay.</div>
     </div>
   </div>
 </section>
@@ -612,7 +595,7 @@ docker compose down --rmi local --volumes</pre>
           <tr><td>MANDARIN_PORT</td><td>3500</td><td>Mandarin's port, used to recognise its streams.</td></tr>
           <tr><td>BRIDGE_ALL_OUTPUTS</td><td>&mdash;</td><td><code>1</code> also offers non-USB outputs.</td></tr>
           <tr><td>BRIDGE_NAME_SUFFIX</td><td>" (Bridge)"</td><td>Added to each DAC's name on the network.</td></tr>
-          <tr><td>DATA_DIR</td><td>data/</td><td>Where <code>settings.json</code> lives (<code>/data</code> in Docker).</td></tr>
+          <tr><td>DATA_DIR</td><td>data/</td><td>Where <code>settings.json</code> lives (<code>/var/lib/mandarin-dac-bridge</code> on Linux).</td></tr>
           <tr><td>FFMPEG</td><td>its own, beside it; else one with SoX</td><td>The decoder.</td></tr>
           <tr><td>SQUEEZELITE</td><td>&mdash;</td><td><code>1</code> starts with Squeezebox on (the page's switch, once used, wins).</td></tr>
           <tr><td>LMS_SERVER</td><td>&mdash;</td><td>The Squeezebox server's address, if it isn't found by itself.</td></tr>
@@ -633,7 +616,7 @@ docker compose down --rmi local --volumes</pre>
     <h3 class="sub">Mac, Windows and Linux, side by side</h3>
     <div class="tablewrap">
       <table class="plain">
-        <thead><tr><th></th><th>macOS</th><th>Windows</th><th>Linux / Docker</th></tr></thead>
+        <thead><tr><th></th><th>macOS</th><th>Windows</th><th>Linux</th></tr></thead>
         <tbody>
           <tr><td>Exclusive hold</td><td>Core Audio hog mode</td><td>WASAPI exclusive mode</td><td>ALSA <code>hw:</code> device, held open</td></tr>
           <tr><td>Rate switching</td><td>The DAC's physical format, per track</td><td>The exclusive stream's format, per track</td><td>hw params, per track</td></tr>
@@ -643,7 +626,7 @@ docker compose down --rmi local --volumes</pre>
           <tr><td>Apple Music</td><td>The Music app, through DAC Bridge</td><td>&mdash;</td><td>&mdash;</td></tr>
           <tr><td>Qobuz Connect</td><td>QobuzProxy</td><td>QobuzProxy</td><td>QobuzProxy</td></tr>
           <tr><td>Plex</td><td>&mdash;</td><td>&mdash;</td><td>Caldera Headless</td></tr>
-          <tr><td>Settings live</td><td><code>~/Library/LaunchAgents/app.mandarin.dacbridge.plist</code> (written afresh by each update)</td><td>user environment variables (<code>setx LOCK_GRACE_S 20</code>), then sign in again; leave <code>PORT</code> at 55500</td><td><code>environment:</code> in the compose file, or <code>-e</code></td></tr>
+          <tr><td>Settings live</td><td><code>~/Library/LaunchAgents/app.mandarin.dacbridge.plist</code> (written afresh by each update)</td><td>user environment variables (<code>setx LOCK_GRACE_S 20</code>), then sign in again; leave <code>PORT</code> at 55500</td><td>the service's drop-in: <code>sudo systemctl edit mandarin-dac-bridge</code>, <code>Environment=…</code> lines (kept by updates)</td></tr>
         </tbody>
       </table>
     </div>
@@ -655,7 +638,7 @@ docker compose down --rmi local --volumes</pre>
     <h2>Troubleshooting</h2>
     <p class="lead">The log: <code>~/Mandarin-DAC-Bridge/data/bridge.log</code> on a Mac,
       <code>%LOCALAPPDATA%\Mandarin-DAC-Bridge\data\bridge.log</code> on Windows,
-      <code>docker logs mandarin-dac-bridge</code> in Docker.</p>
+      <code>journalctl -u mandarin-dac-bridge</code> on Linux.</p>
     <div class="info-cards">
       <div class="info-card">
         <div class="sym">A tile says "Waiting"</div>
@@ -667,7 +650,7 @@ docker compose down --rmi local --volumes</pre>
         <div class="sym">No "(Bridge)" devices in the apps</div>
         <h3>Discovery can't get through</h3>
         <p>The bridge and the apps must be on the same network. On a Mac, allow <b>mandarin-dac-bridge</b> under System
-          Settings → Privacy &amp; Security → Local Network. In Docker, use <code>--network host</code>. On a machine
+          Settings → Privacy &amp; Security → Local Network. On Linux, check the machine's firewall lets port 55500 and multicast through. On a machine
           with several networks, set <code>BRIDGE_IP</code>.</p>
       </div>
       <div class="info-card">
@@ -677,11 +660,11 @@ docker compose down --rmi local --volumes</pre>
           <b>Release</b> on the DAC's page.</p>
       </div>
       <div class="info-card">
-        <div class="sym">No DACs in Docker</div>
-        <h3>The container can't see /dev/snd</h3>
-        <p>Check <code>cat /proc/asound/cards</code> on the host lists the DAC, and that the command still has
-          both <code>-v /dev/snd:/dev/snd</code> and <code>--device-cgroup-rule 'c 116:* rmw'</code>. <code>docker exec mandarin-dac-bridge /app/mandarin-dac-bridge --diagnose</code>
-          shows what the container sees.</p>
+        <div class="sym">No DACs on Linux</div>
+        <h3>Linux doesn't list the DAC</h3>
+        <p>Check <code>cat /proc/asound/cards</code> lists the DAC as <i>USB-Audio</i>: the bridge takes USB DACs only.
+          <code>/opt/mandarin-dac-bridge/mandarin-dac-bridge --list</code> shows every card it saw and why it passed one
+          over, and <code>--diagnose</code> everything the machine reports.</p>
       </div>
       <div class="info-card">
         <div class="sym">The Music app plays, the DAC is silent</div>
@@ -703,63 +686,6 @@ docker compose down --rmi local --volumes</pre>
 <script>
 (function () {
   "use strict";
-  var $ = function (id) { return document.getElementById(id); };
-  var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
-  var REPO = "https://github.com/meltface-80/Mandarin-DAC-Bridge.git#main";
-  var tab = "run";
-
-  function build() {
-    var tz = $("b-tz").value.trim() || "Europe/London";
-    var port = ($("b-port").value.trim().match(/^\d{2,5}$/) || ["55500"])[0];
-    var ip = $("b-ip").value.trim();
-    var ports = document.querySelectorAll(".port");
-    for (var i = 0; i < ports.length; i++) ports[i].textContent = port;
-    var K = function (t) { return '<span class="k">' + t + "</span>"; };
-    var C = function (t) { return '<span class="c">' + t + "</span>"; };
-    var out, note;
-    if (tab === "run") {
-      out = C("# Build the bridge from GitHub (first time, and to update)") + "\n" +
-        "docker build " + K("-t") + " mandarin-dac-bridge " + REPO + "\n\n" +
-        C("# Replace any existing container (the settings volume is kept)") + "\n" +
-        "docker stop mandarin-dac-bridge 2&gt;/dev/null\ndocker rm mandarin-dac-bridge 2&gt;/dev/null\n\n" +
-        "docker run -d \\\n" +
-        "  " + K("--name") + " mandarin-dac-bridge \\\n" +
-        "  " + K("--network") + " host \\\n" +
-        "  " + K("--restart") + " unless-stopped \\\n" +
-        "  " + K("--device-cgroup-rule") + " 'c 116:* rmw' \\\n" +
-        "  " + K("-v") + " /dev/snd:/dev/snd \\\n" +
-        "  " + K("--cap-add") + " SYS_NICE \\\n" +
-        "  " + K("-e") + " TZ=" + esc(tz) + " \\\n" +
-        (port !== "55500" ? "  " + K("-e") + " PORT=" + port + " \\\n" : "") +
-        (ip ? "  " + K("-e") + " BRIDGE_IP=" + esc(ip) + " \\\n" : "") +
-        "  " + K("-v") + " dac-bridge-data:/data \\\n" +
-        "  mandarin-dac-bridge";
-      note = "Paste it all into the server's terminal. The first build takes a few minutes.";
-    } else {
-      out = C("# Save as docker-compose.yml in a new folder, e.g. ~/mandarin-dac-bridge,") + "\n" +
-        C("# then in that folder: docker compose up -d --build") + "\n" +
-        "services:\n  dac-bridge:\n" +
-        "    build: " + REPO + "\n" +
-        "    image: mandarin-dac-bridge\n" +
-        "    pull_policy: build\n" +
-        "    container_name: mandarin-dac-bridge\n" +
-        "    restart: unless-stopped\n" +
-        "    network_mode: host\n" +
-        "    device_cgroup_rules:\n      - 'c 116:* rmw'\n" +
-        "    volumes:\n      - /dev/snd:/dev/snd\n" +
-        "      - dac-bridge-data:/data\n" +
-        "    cap_add:\n      - SYS_NICE\n" +
-        "    environment:\n      TZ: " + esc(tz) + "\n" +
-        (port !== "55500" ? '      PORT: "' + port + '"\n' : "") +
-        (ip ? '      BRIDGE_IP: "' + esc(ip) + '"\n' : "") + "\n" +
-        "volumes:\n  dac-bridge-data:\n    name: dac-bridge-data";
-      note = "To update later, in the same folder: docker compose up -d --build, or Update in Dockge or Portainer: " +
-        "it builds the latest code from GitHub (pull_policy: build; there is no image to pull). " +
-        "(A clone of the repository works too: git clone, then docker compose up -d --build in it.)";
-    }
-    $("cmd").innerHTML = out;
-    $("cmd-note").textContent = note;
-  }
 
   function wireTabs(selector, attr, onPick) {
     var tabs = document.querySelectorAll(selector);
@@ -773,13 +699,10 @@ docker compose down --rmi local --volumes</pre>
     });
   }
 
-  ["b-tz", "b-port", "b-ip"].forEach(function (id) { $(id).addEventListener("input", build); });
-  wireTabs("[data-tab]", "data-tab", function (v) { tab = v; build(); });
   wireTabs("[data-rtab]", "data-rtab", function (v) {
     var panes = document.querySelectorAll("[data-pane]");
     for (var i = 0; i < panes.length; i++) panes[i].hidden = panes[i].getAttribute("data-pane") !== v;
   });
-  build();
 
   function copy(btn, text) {
     function done() {
@@ -796,7 +719,6 @@ docker compose down --rmi local --volumes</pre>
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fallback);
     else fallback();
   }
-  $("copy").addEventListener("click", function () { copy($("copy"), $("cmd").innerText); });
   document.querySelectorAll("[data-copy]").forEach(function (btn) {
     btn.addEventListener("click", function () { copy(btn, btn.parentNode.querySelector("pre").textContent); });
   });

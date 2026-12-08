@@ -26,7 +26,7 @@ fixes this by taking each DAC itself:
   Linux). On a Mac, the **Music app and the Spotify app** play through it too. A DAC can be **shared
   with Roon Bridge** while idle, and a **now-playing screen** at `/now` shows what's playing on a
   monitor beside it. Everything optional is off until you switch it on.
-* It runs on **macOS, Windows and Linux** (or Docker).
+* It runs on **macOS, Windows and Linux**.
 
 ```
  Audirvana ───── UPnP ──────┐                          ┌──▶ exclusive, rate-switched ──▶ USB DAC 1
@@ -42,7 +42,7 @@ fixes this by taking each DAC itself:
 
 ## Install on a Mac
 
-macOS 14 or newer (macOS 27 included), Apple silicon or Intel. No Docker needed.
+macOS 14 or newer (macOS 27 included), Apple silicon or Intel.
 
 1. **Open Terminal**: press Command-Space, type **Terminal** and press Return.
 2. **Paste this line** and press Return:
@@ -113,60 +113,50 @@ checksums the installers check each build against. The installers always fetch t
 
 ---
 
-## Install with Docker (DietPi, Intel i5, any Linux)
+## Install on Linux (DietPi, Debian, Ubuntu, Raspberry Pi OS)
 
-If Docker isn't installed: `dietpi-software install 162` (Docker) and `134` (Docker Compose) on
-DietPi.
+An always-on Linux machine with the DACs plugged into it: DietPi on an Intel i5, a NUC, a Raspberry
+Pi 4 or 5 on a 64-bit OS. x86-64 or ARM64, with systemd, and glibc 2.34 or later (Debian 12,
+Ubuntu 22.04, DietPi and Raspberry Pi OS on bookworm, or newer).
 
-```bash
-git clone https://github.com/meltface-80/Mandarin-DAC-Bridge.git
-cd Mandarin-DAC-Bridge
-docker compose up -d --build
-```
-
-Then open **http://<server-ip>:55500**. To update: `git pull && docker compose up -d --build`.
-The Compose file says `pull_policy: build`: the bridge is always built, never pulled (there is no
-published image), so **Update** in Dockge or Portainer works too, building the latest code. A
-Compose file made before 1.1.7 needs that line added under `dac-bridge:`, or Update fails with
-*pull access denied for mandarin-dac-bridge*.
-The image builds the bridge with the .NET 10 SDK, then keeps only the native program, ffmpeg, and
-what the optional connections need: PulseAudio (Spotify Soloist), Python (QobuzProxy) and bzip2
-(Roon Bridge). Soloist, QobuzProxy, Caldera and Roon Bridge themselves are not in it: the page
-downloads them from their publishers into the settings volume when you ask.
-
-You can use `docker run` instead of Compose. This builds straight from GitHub, so no clone is
-needed (it needs `git` on the host):
+**Paste this line** into the machine's terminal and press Return (on DietPi, as root, `sudo` can
+be left out):
 
 ```bash
-# Build the bridge from GitHub (first time, and to update)
-docker build -t mandarin-dac-bridge https://github.com/meltface-80/Mandarin-DAC-Bridge.git#main
-
-# Replace any existing container (the settings volume is kept)
-docker stop mandarin-dac-bridge 2>/dev/null
-docker rm mandarin-dac-bridge 2>/dev/null
-
-docker run -d \
-  --name mandarin-dac-bridge \
-  --network host \
-  --restart unless-stopped \
-  --device-cgroup-rule 'c 116:* rmw' \
-  -v /dev/snd:/dev/snd \
-  --cap-add SYS_NICE \
-  -e TZ=Europe/London \
-  -v dac-bridge-data:/data \
-  mandarin-dac-bridge
+sudo bash -c "$(curl -fsSL https://raw.githubusercontent.com/meltface-80/Mandarin-DAC-Bridge/main/tools/linux/install.sh)"
 ```
 
-* **`--network host` is required.** UPnP discovery uses multicast, which doesn't cross Docker's
-  bridge network.
-* **`-v /dev/snd:/dev/snd` and `--device-cgroup-rule 'c 116:* rmw'` together** let the container
-  open the DACs: the mount keeps the device list current, so a DAC plugged in later is found too,
-  and the rule lets the container open every sound device (ALSA's devices are character major 116),
-  and no other device on the host. Before 1.1.29 the command used `--privileged` for this, which
-  also gave the bridge, and the programs it downloads, every device and every capability. A
-  command or Compose file with `--privileged` still works; replacing it is recommended.
-* If Mandarin runs on the same machine with `--device /dev/snd`, switch off its local output for
-  the DACs. Otherwise both containers try to open them.
+It downloads the bridge and its own ffmpeg (with SoX) from the latest release, checks them against
+the release's checksums, and installs them in `/opt/mandarin-dac-bridge`, with the settings in
+`/var/lib/mandarin-dac-bridge`. It runs the bridge as a service, `mandarin-dac-bridge`, now and at
+every boot, then lists the USB DACs it found and the page's address. When there's no release yet,
+or no build of it for the machine, it builds both there instead (a few minutes, once; it installs
+the compilers from apt, and a private .NET SDK into `/opt/mandarin-dac-bridge/.dotnet`). Besides
+that it installs only ALSA's library, if it's missing.
+
+Then open **http://<server-ip>:55500**. **To update**, paste the same line again: the settings are
+kept. The bridge runs as root, like the system's other sound services.
+
+* **The log:** `journalctl -u mandarin-dac-bridge -f`.
+* **Settings of your own** (the variables in [Settings](#settings)):
+  `sudo systemctl edit mandarin-dac-bridge`, then add them under `[Service]`, for example
+  `Environment=LOCK_GRACE_S=20`, save, and `sudo systemctl restart mandarin-dac-bridge`. An update
+  keeps them.
+* **Offline**, or with a build of your own: download `mandarin-dac-bridge-linux-x64.tar.gz` (or
+  `-linux-arm64`) from the release, then add `-- --archive <that file>` after the install line's
+  closing quote. The archive is installed as it is, unchecked.
+* **Coming from the Docker install:** the installer stops the `mandarin-dac-bridge` container and
+  keeps it from starting again, and copies its settings (keys and sign-ins included) over if this
+  machine has none yet. What the page downloaded (Soloist, QobuzProxy, Caldera, Roon Bridge) is
+  downloaded again from the page. `docker rm mandarin-dac-bridge` removes the container afterwards.
+* If Mandarin runs on the same machine with its own output to the DACs, switch that off (Settings
+  → Audio Devices), so the bridge can hold them.
+
+To remove it (the service, the program, its settings and what the page downloaded):
+
+```bash
+sudo bash -c "$(curl -fsSL https://raw.githubusercontent.com/meltface-80/Mandarin-DAC-Bridge/main/tools/linux/uninstall.sh)"
+```
 
 ---
 
@@ -209,10 +199,10 @@ list as `"<DAC> (Bridge)"`. It needs:
   (x86-64, ARM64 or ARM32) from Spotify into `DATA_DIR/soloist`, the way RoPieee fetches Roon Bridge.
   Each build lasts 90 days; the page shows until when, and an expired build that the bridge
   downloaded is fetched again by itself.
-* **Linux with glibc 2.38 or later** (Debian 13, Ubuntu 24.04, Raspberry Pi OS trixie), or the
-  **Docker image**, which has it. Debian 12, DietPi on bookworm and Raspberry Pi OS bookworm are
-  too old to run Soloist natively; Docker works there. Soloist doesn't exist for macOS.
-* **PulseAudio** (`sudo apt install pulseaudio`; it's in the Docker image). The bridge runs it
+* **Linux with glibc 2.38 or later** (Debian 13, Ubuntu 24.04, DietPi and Raspberry Pi OS on
+  trixie). Debian 12, DietPi on bookworm and Raspberry Pi OS bookworm are too old to run Soloist.
+  Soloist doesn't exist for macOS.
+* **PulseAudio** (`sudo apt install pulseaudio`). The bridge runs it
   privately, with no sound card: it doesn't touch the system's sound.
 
 How it fits: Soloist only plays to PipeWire or PulseAudio, and the bridge holds the DAC. So each DAC's
@@ -228,16 +218,15 @@ elsewhere moves Spotify's slider too. On a DAC without one, Spotify's volume sta
 (bit-perfect): a change in the Spotify app is put back.
 
 Soloist takes the API key only on its command line, so other accounts on the same machine could read
-it from the process list, Docker or not (a container's programs show in the machine's process list
-too). On a machine only you log in to, that doesn't matter. On a Mac, the Spotify app itself plays
+it from the process list. On a machine only you log in to, that doesn't matter. On a Mac, the Spotify app itself plays
 through the bridge instead ([below](#this-mac-the-music-app-and-the-spotify-app)).
 
 ### Qobuz Connect, through QobuzProxy (Mac, Windows, Linux)
 
 Switch on **Qobuz Connect** on the page (or set `QOBUZ=1`) and press **Install QobuzProxy**: it
 fetches [QobuzProxy](https://github.com/leolobato/qobuz-proxy) (MIT) from GitHub into a private
-Python environment in `DATA_DIR/qobuz` (Python 3.10 or later must be installed; the Docker image has
-it). Only the release the bridge was made with is installed, checked against its files, and only
+Python environment in `DATA_DIR/qobuz` (Python 3.10 or later must be installed, with `venv`: on
+Linux, `sudo apt install python3-venv`). Only the release the bridge was made with is installed, checked against its files, and only
 the versions of what it needs that were pinned with it, each checked against its hashes (Python 3.10
 to 3.14). An install from before 1.1.27 is offered **Install again**. Then **Sign in to Qobuz** opens QobuzProxy's own page (port 8689). Each DAC then appears in the
 Qobuz app's device list as `"<DAC> (Bridge)"`.
@@ -311,11 +300,10 @@ Roon plays through **Roon Bridge**, Roon's own player. It isn't shipped with the
 RoPieee, the bridge downloads Roon's own build from Roon Labs the first time it's wanted. Switch on
 **Roon Bridge** under *Connections* (or set `ROON_BRIDGE=1`) and press **Download Roon Bridge**:
 
-* **Linux (and Docker):** Roon's build for this processor (x64, ARM64 or ARM32) is unpacked into
+* **Linux:** Roon's build for this processor (x64, ARM64 or ARM32) is unpacked into
   `DATA_DIR/roon`, checked with Roon's own `check.sh`, and run by the bridge as Roon's installer would
-  run it, with its data in `DATA_DIR/roon/data`. No root, no system service, and it runs inside the
-  Docker container. It updates itself. Unpacking needs `bzip2` (`sudo apt install bzip2`; it's in the
-  Docker image).
+  run it, with its data in `DATA_DIR/roon/data`. No system service of its own: it runs as part of the
+  bridge's. It updates itself. Unpacking needs `bzip2` (`sudo apt install bzip2`).
 * **Mac:** Roon's app is put into `~/Applications`, and the bridge opens it.
 * **Windows:** Roon's installer opens, to click through.
 
@@ -368,7 +356,7 @@ cage and Chromium to show it from boot:
 
 ## How it works
 
-| | macOS | Windows | Linux / Docker |
+| | macOS | Windows | Linux |
 |---|---|---|---|
 | Finding DACs | Core Audio (USB devices only) | the MMDevice API (USB endpoints) | `/proc/asound` (USB audio cards) |
 | Exclusive hold | Core Audio **hog mode**, held all the time | **WASAPI exclusive mode**, event-driven | the ALSA **`hw:`** device, held open |
@@ -391,7 +379,7 @@ never touches that path.
   ahead for gapless play, the log does, and playback stops after the track before it). Each
   release carries the bridge's own ffmpeg with SoX beside it (`ffmpeg/`, built by
   `tools/ffmpeg/build.sh` from ffmpeg's and libsoxr's pinned source, LGPL, with only what the bridge
-  uses; `ffmpeg/NOTICE.md` says what is in it), and the Docker image has Debian's, which has SoX.
+  uses; `ffmpeg/NOTICE.md` says what is in it). The installers put it beside the bridge.
   Homebrew's plain `ffmpeg` and Chocolatey's `ffmpeg` have none (Homebrew's `ffmpeg-full`,
   Chocolatey's `ffmpeg-full` and winget's `Gyan.FFmpeg` have it). The bridge uses its own first,
   else one with SoX, and its log says which at start.
@@ -489,24 +477,20 @@ On the Mac these go in the `EnvironmentVariables` of
 that file. Running the installer again (to update) writes the file afresh, so add them again after
 an update; what is set on the page is kept. On Windows, set them as user environment variables
 (`setx LOCK_GRACE_S 20`) and sign in again; the installer expects port 55500, so leave `PORT` alone
-there. In Docker, they go under `environment:` in `docker-compose.yml`, or as `-e` with `docker
-run`.
-
-**The settings volume.** `docker run` and the site's Compose file keep the settings in a volume named
-`dac-bridge-data`. The repository's `docker-compose.yml` doesn't name its volume, so Compose puts the
-folder's name in front (`mandarin-dac-bridge_dac-bridge-data` for a clone in `Mandarin-DAC-Bridge`):
-switching between the two starts with empty settings. `docker volume ls` shows which holds yours.
+there. On Linux, they go in the service's drop-in: `sudo systemctl edit mandarin-dac-bridge`, then
+`Environment=NAME=value` lines under `[Service]`, and `sudo systemctl restart mandarin-dac-bridge`;
+an update keeps them.
 
 ### Troubleshooting
 
 * **The log:** `~/Mandarin-DAC-Bridge/data/bridge.log` on a Mac,
-  `%LOCALAPPDATA%\Mandarin-DAC-Bridge\data\bridge.log` on Windows, `docker logs mandarin-dac-bridge`
-  in Docker.
+  `%LOCALAPPDATA%\Mandarin-DAC-Bridge\data\bridge.log` on Windows, `journalctl -u
+  mandarin-dac-bridge` on Linux.
 * **A DAC says "Waiting".** Another app holds it in exclusive mode, and the page names that app.
   Point the app at the bridge's UPnP device instead, or quit it.
 * **The apps don't see "(Bridge)" devices.** Check that the bridge and the apps are on the same
   network. On a Mac, allow **mandarin-dac-bridge** under System Settings → Privacy & Security →
-  Local Network. In Docker, check that you used `--network host`.
+  Local Network. On Linux, check the machine's firewall lets port 55500 and multicast (UPnP) through.
 * **The DAC doesn't show in Spotify.** Check *Connections* on the page: it says what Soloist is
   waiting for (the key, a download, PulseAudio, a newer Linux). The phone and the bridge must be on
   the same network, without client isolation on the Wi-Fi.
