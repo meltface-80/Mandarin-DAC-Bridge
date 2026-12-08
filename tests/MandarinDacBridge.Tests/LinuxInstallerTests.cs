@@ -109,6 +109,21 @@ public class LinuxInstallerTests
             Assert.DoesNotMatch(@"(?m)^\s*docker (run|build|compose up)\b", text);
     }
 
+    // The .NET SDK stops at its first line on a machine without ICU (libicu; DietPi and other minimal
+    // installs have none) unless told to run without it. The build is the same either way: the bridge
+    // itself is InvariantGlobalization, so it never asks for ICU. Every call of the SDK comes after that.
+    [Fact]
+    public void TheBuildHere_NeedsNoIcu()
+    {
+        var install = Script("install.sh");
+        var invariant = install.IndexOf("export DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1\n", StringComparison.Ordinal);
+        Assert.True(invariant >= 0, "install.sh doesn't run the SDK without ICU");
+        var first = install.IndexOf("\"$DOTNET_DIR/dotnet\"", StringComparison.Ordinal);
+        Assert.True(first > invariant, "install.sh runs the SDK before telling it to run without ICU");
+        var project = File.ReadAllText(Path.Combine(ComposeTests.RepoRoot(), "src", "MandarinDacBridge", "MandarinDacBridge.csproj"));
+        Assert.Contains("<InvariantGlobalization>true</InvariantGlobalization>", project, StringComparison.Ordinal);
+    }
+
     // Only UPnP is on by default: the optional connections' packages are named, never installed.
     [Fact]
     public void TheOptionalConnectionsPackages_AreNamed_NotInstalled()
