@@ -43,6 +43,16 @@ On `dev`, not yet given a version: the owner names it when the dev tests are che
   depends on whatever toolchain the machine has. `SdkPinTests` fails when `global.json` is missing
   or lets in an SDK of another major version than the bridge targets.
 
+- **The Linux installer's build stopped at once on a machine without ICU (DietPi).** When it
+  builds the bridge there, the .NET SDK it downloads needs ICU (`libicu`) to start unless told to run
+  without it, and minimal systems such as DietPi have none: `Couldn't find a valid ICU package
+  installed on the system`, and nothing was installed. The SDK now runs with
+  `DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1`; the build is the same, since the bridge itself is
+  `InvariantGlobalization` and never asks for ICU. Its check for an SDK already there runs the same
+  way, so a second run no longer downloads the SDK again. Class of error: a dependency of the build
+  tools assumed present on every system. `LinuxInstallerTests.TheBuildHere_NeedsNoIcu` fails when
+  the SDK is run before the variable is set, or when the bridge stops being `InvariantGlobalization`.
+
 ## [1.2.0] — 2026-10-19
 
 The bridge's own ffmpeg; the Mac installer needs no Homebrew and tidies up after earlier versions.

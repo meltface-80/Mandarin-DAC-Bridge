@@ -270,7 +270,9 @@ and Windows', and no Docker in the README or the site.
   (`--version` fails: a C library older than the build's), the bridge is built on the machine from
   `main` with a private .NET 10 SDK in `/opt/mandarin-dac-bridge/.dotnet`, and its ffmpeg with
   `tools/ffmpeg/build.sh`, after installing `clang`, `build-essential`, `zlib1g-dev`, `libssl-dev`
-  and `xz-utils` from apt. The release's ffmpeg is used only if it answers with SoX there.
+  and `xz-utils` from apt. The SDK runs with `DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1`: without it
+  it stops at once on a machine with no ICU (DietPi), and the bridge, `InvariantGlobalization`, needs
+  none, so nothing is installed for it. The release's ffmpeg is used only if it answers with SoX there.
   `-- --archive <file>` installs a release archive given by hand, unchecked (offline, or a build of
   one's own).
 - **Where:** the program and `ffmpeg/` in `/opt/mandarin-dac-bridge`; the settings (`DATA_DIR`) in
@@ -305,6 +307,11 @@ second run with `PORT=55600` in a drop-in found it there, and the uninstaller le
 1.2.0 program built on Ubuntu 24.04 needs glibc 2.34 and ran on Debian 12 (2.36). Not tried: the
 download from a real release (none is published yet), the build on the machine (the .NET SDK's
 host is blocked here), a real DAC, ARM64, and the move from a real Docker install.
+
+The first install on a real machine (DietPi, Debian 13, x86-64, an SMSL USB DAC) built on the
+machine and stopped at the SDK's first line: `Couldn't find a valid ICU package`. With the SDK
+copied into a container without ICU, the same error was reproduced, and the variable above let the
+SDK past it; the whole build without ICU was not run here.
 
 ## The owner's decisions (2026-10-19)
 

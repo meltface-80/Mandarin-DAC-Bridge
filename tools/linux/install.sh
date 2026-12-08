@@ -228,6 +228,9 @@ if [ -z "$NEW" ]; then
   say "Building the bridge here (a few minutes, once)…"
   need_tools
   DOTNET_DIR="$APP_DIR/.dotnet"
+  # The SDK stops at once on a machine without ICU (libicu: DietPi and other minimal installs have
+  # none) unless told to run without it. The build is the same: the bridge is InvariantGlobalization.
+  export DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1
   if [ ! -x "$DOTNET_DIR/dotnet" ] || ! "$DOTNET_DIR/dotnet" --list-sdks 2>/dev/null | grep -q '^10\.'; then
     curl -fsSL https://dot.net/v1/dotnet-install.sh -o "$TMP/dotnet-install.sh" || unreachable
     bash "$TMP/dotnet-install.sh" --channel 10.0 --install-dir "$DOTNET_DIR" --no-path >/dev/null \
