@@ -32,6 +32,13 @@ On `dev`, not yet given a version: the owner names it when the dev tests are che
 
 ### Fixed
 
+- **The bridge still sent Linux owners to Docker.** With Linux installed natively, three messages
+  still pointed at the Docker image: the page's "Needs PulseAudio" line for Spotify, Roon Bridge's
+  "needs bzip2", and Soloist's "needs a newer Linux … or the bridge in Docker". They now give only
+  the `apt` line or the Linux needed. Class of error: a rename not finished everywhere it shows.
+  `LinuxInstallerTests.TheBridgesOwnMessages_DontSendTheOwnerToDocker` fails on any message in the
+  bridge or its page that names Docker, unless it is a hint that only shows inside a container.
+
 - **Every check failed on all three systems, on code nobody had changed.** The repository didn't
   pin a .NET SDK, so `dotnet` built with the newest one on the machine. When GitHub's runners gained
   the .NET 11 SDK, its new analyzer rules (CA2026: `JsonDocument.Parse(…).RootElement` leaks the

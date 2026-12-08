@@ -61,7 +61,7 @@ internal static partial class RoonDownload
         var root = Root(dataDir);
         Directory.CreateDirectory(root);
         if (OperatingSystem.IsLinux() && Tar() == null)
-            throw new InvalidOperationException("unpacking Roon Bridge needs bzip2: sudo apt install bzip2 (it's in the Docker image)");
+            throw new InvalidOperationException("unpacking Roon Bridge needs bzip2: sudo apt install bzip2");
         var file = Path.Combine(root, pkg);
         progress("downloading from Roon Labs…");
         try

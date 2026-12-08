@@ -133,4 +133,19 @@ public class LinuxInstallerTests
             Assert.DoesNotMatch(@"pulseaudio|python3|bzip2", line);
         Assert.Contains("apt install pulseaudio", install, StringComparison.Ordinal);
     }
+
+    // On Linux the bridge is installed natively now: what it tells the owner never sends them to Docker.
+    // Only a hint that shows inside a container (it says "in Docker:") may name it.
+    [Fact]
+    public void TheBridgesOwnMessages_DontSendTheOwnerToDocker()
+    {
+        var src = Path.Combine(ComposeTests.RepoRoot(), "src", "MandarinDacBridge");
+        var files = Directory.EnumerateFiles(src, "*.cs", SearchOption.AllDirectories)
+            .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
+                        && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
+            .Append(Path.Combine(src, "Page", "index.html"));
+        foreach (var file in files)
+            foreach (Match m in Regex.Matches(File.ReadAllText(file), @"""[^""\n]*\bDocker\b[^""\n]*"""))
+                Assert.True(m.Value.Contains("in Docker:", StringComparison.Ordinal), $"{Path.GetFileName(file)}: {m.Value}");
+    }
 }

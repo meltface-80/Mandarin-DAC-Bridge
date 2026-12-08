@@ -69,7 +69,7 @@ internal static class SoloistDownload
     // The loader's complaint, said plainly ("" when there's none).
     public static string Explain(string line)
     {
-        if (line.Contains("GLIBC_")) return "Soloist needs a newer Linux (glibc 2.38 or later, e.g. Debian 13), or the bridge in Docker";
+        if (line.Contains("GLIBC_")) return "Soloist needs a newer Linux (glibc 2.38 or later, e.g. Debian 13 or Ubuntu 24.04)";
         var m = System.Text.RegularExpressions.Regex.Match(line, @"error while loading shared libraries: ([^:\s]+)");
         if (!m.Success) return line;
         var lib = m.Groups[1].Value;
